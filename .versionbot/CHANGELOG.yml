@@ -1,4 +1,26 @@
 - commits:
+    - subject: Update golang Docker tag to v1.27.5
+      hash: 9f5e0ac2e41d5ab47d210711c75c4300dff8ca27
+      body: |
+        Update golang from 1.27.4 to 1.27.5
+      footer:
+        Change-type: patch
+        change-type: patch
+      author: balena-renovate[bot]
+      nested: []
+    - subject: Update go toolchain directive to v1.27.5
+      hash: 54a1d8af05841b67db0c699305dc72a8d70d3841
+      body: |
+        Update go from 1.27.4 to 1.27.5
+      footer:
+        Change-type: patch
+        change-type: patch
+      author: balena-renovate[bot]
+      nested: []
+  version: 7.0.81
+  title: ""
+  date: 2026-12-08T20:07:54.410Z
+- commits:
     - subject: Update module golang.org/x/crypto to v0.60.0
       hash: c5347eec96cf28a0e43e1d70002139f5790b50ef
       body: |
