@@ -1,4 +1,17 @@
 - commits:
+    - subject: Update module golang.org/x/crypto to v0.61.0
+      hash: 36f8ecad8137aa9bddfc57f1e8d836ca2dfa1c5a
+      body: |
+        Update golang.org/x/crypto from 0.60.0 to 0.61.0
+      footer:
+        Change-type: patch
+        change-type: patch
+      author: balena-renovate[bot]
+      nested: []
+  version: 7.0.82
+  title: ""
+  date: 2026-12-09T17:17:22.348Z
+- commits:
     - subject: Update golang Docker tag to v1.27.5
       hash: 9f5e0ac2e41d5ab47d210711c75c4300dff8ca27
       body: |
