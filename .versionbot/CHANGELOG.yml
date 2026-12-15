@@ -1,4 +1,17 @@
 - commits:
+    - subject: Update module golang.org/x/crypto to v0.62.0
+      hash: 98d5f999332c1ebb3e73a5722b170d9de3cec85c
+      body: |
+        Update golang.org/x/crypto from 0.61.0 to 0.62.0
+      footer:
+        Change-type: patch
+        change-type: patch
+      author: balena-renovate[bot]
+      nested: []
+  version: 7.0.83
+  title: ""
+  date: 2026-12-15T19:22:21.342Z
+- commits:
     - subject: Update module golang.org/x/crypto to v0.61.0
       hash: 36f8ecad8137aa9bddfc57f1e8d836ca2dfa1c5a
       body: |
