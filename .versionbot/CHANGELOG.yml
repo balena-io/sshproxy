@@ -1,4 +1,17 @@
 - commits:
+    - subject: Update golang:1.27.5-bookworm Docker digest to d545147
+      hash: 2aa29075af977f217b559691a4ae4311fbfc684f
+      body: |
+        Update golang
+      footer:
+        Change-type: patch
+        change-type: patch
+      author: balena-renovate[bot]
+      nested: []
+  version: 7.0.86
+  title: ""
+  date: 2026-12-19T17:20:32.557Z
+- commits:
     - subject: Update golang:1.27.5-bookworm Docker digest to c86144c
       hash: eb6acbaef2b7ba88ff673c8fa980fe2c26582896
       body: |
