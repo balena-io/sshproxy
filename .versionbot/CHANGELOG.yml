@@ -1,4 +1,17 @@
 - commits:
+    - subject: Update golang:1.27.5-bookworm Docker digest to d1bc0f0
+      hash: 0f20d8f59b66a4d7dce792d1d82a41208e9df1fd
+      body: |
+        Update golang
+      footer:
+        Change-type: patch
+        change-type: patch
+      author: balena-renovate[bot]
+      nested: []
+  version: 7.0.84
+  title: ""
+  date: 2026-12-19T08:15:58.983Z
+- commits:
     - subject: Update module golang.org/x/crypto to v0.62.0
       hash: 98d5f999332c1ebb3e73a5722b170d9de3cec85c
       body: |
