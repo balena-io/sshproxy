@@ -162,13 +162,7 @@ func main() {
 		fixPathCheckExists("auth-failed-banner")
 	}
 
-	shellCreds := &syscall.Credential{}
-	if viper.GetInt64("shell-uid") > 0 {
-		shellCreds.Uid = uint32(viper.GetInt64("shell-uid"))
-	}
-	if viper.GetInt64("shell-gid") > 0 {
-		shellCreds.Gid = uint32(viper.GetInt64("shell-gid"))
-	}
+	shellCreds := newShellCredential(viper.GetInt64("shell-uid"), viper.GetInt64("shell-gid"))
 
 	apiURL := fmt.Sprintf("https://%s:%d", viper.GetString("apihost"), viper.GetInt("apiport"))
 
@@ -256,6 +250,21 @@ func newServerConfigCallback(maxAuthTries int) ssh.ServerConfigCallback {
 	return func(ssh.Context) *gossh.ServerConfig {
 		return &gossh.ServerConfig{MaxAuthTries: maxAuthTries}
 	}
+}
+
+// newShellCredential returns nil, to not switch user at all, if neither the uid nor gid are set. If
+// just one of them is then the other one is kept as is.
+func newShellCredential(uid, gid int64) *syscall.Credential {
+	if uid < 0 && gid < 0 {
+		return nil
+	}
+	if uid < 0 {
+		uid = int64(os.Getuid())
+	}
+	if gid < 0 {
+		gid = int64(os.Getgid())
+	}
+	return &syscall.Credential{Uid: uint32(uid), Gid: uint32(gid)}
 }
 
 // parseIdleTimeout accepts a number of seconds, or a duration such as `30s` or `5m`
