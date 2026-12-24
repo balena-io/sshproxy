@@ -79,7 +79,11 @@ func (a *authHandler) getUserKeys(username string) ([]gossh.PublicKey, error) {
 
 	keys := make([]gossh.PublicKey, 0)
 	for _, user := range users {
-		if key, _, _, _, err := gossh.ParseAuthorizedKey([]byte(user["public_key"].(string))); err == nil {
+		publicKey, ok := user["public_key"].(string)
+		if !ok {
+			continue
+		}
+		if key, _, _, _, err := gossh.ParseAuthorizedKey([]byte(publicKey)); err == nil {
 			keys = append(keys, key)
 		}
 	}
