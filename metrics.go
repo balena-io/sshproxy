@@ -15,14 +15,14 @@ var (
 		Name: "active_sessions",
 		Help: "The current number of active sessions",
 	})
-	totalConnections = promauto.NewCounterVec(prometheus.CounterOpts{
+	totalConnections = promauto.NewCounter(prometheus.CounterOpts{
 		Name: "connections_total",
 		Help: "The total number of connection attempts",
-	}, []string{"ip"})
-	totalSessions = promauto.NewCounterVec(prometheus.CounterOpts{
+	})
+	totalSessions = promauto.NewCounter(prometheus.CounterOpts{
 		Name: "sessions_total",
 		Help: "The total number of established sessions",
-	}, []string{"user", "ip"})
+	})
 )
 
 func serveMetrics(bind string) {

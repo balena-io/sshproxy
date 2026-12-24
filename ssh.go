@@ -31,7 +31,6 @@ import (
 
 	"github.com/balena-io-modules/gexpect/pty"
 	"github.com/gliderlabs/ssh"
-	"github.com/prometheus/client_golang/prometheus"
 	gossh "golang.org/x/crypto/ssh"
 )
 
@@ -115,10 +114,7 @@ func makeHandler(
 		defer activeSessions.Dec()
 		remoteAddrParts := strings.Split(session.RemoteAddr().String(), ":")
 		ip := strings.Join(remoteAddrParts[0:len(remoteAddrParts)-1], ":")
-		totalSessions.With(prometheus.Labels{
-			"user": user,
-			"ip":   ip,
-		}).Inc()
+		totalSessions.Inc()
 
 		if len(envKeysWhitelist) > 0 {
 			envWhitelist := make(map[string]bool)

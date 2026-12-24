@@ -33,7 +33,6 @@ import (
 	raven "github.com/getsentry/raven-go"
 	"github.com/gliderlabs/ssh"
 	proxyproto "github.com/pires/go-proxyproto"
-	"github.com/prometheus/client_golang/prometheus"
 	"github.com/spf13/pflag"
 	"github.com/spf13/viper"
 	gossh "golang.org/x/crypto/ssh"
@@ -212,9 +211,7 @@ func main() {
 		if verbosity >= 2 {
 			log.Printf("inbound connection from %s", conn.RemoteAddr())
 		}
-		remoteAddrParts := strings.Split(conn.RemoteAddr().String(), ":")
-		ip := strings.Join(remoteAddrParts[0:len(remoteAddrParts)-1], ":")
-		totalConnections.With(prometheus.Labels{"ip": ip}).Inc()
+		totalConnections.Inc()
 		return conn
 	}
 
