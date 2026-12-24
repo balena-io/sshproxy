@@ -25,6 +25,7 @@ they can all be set via commandline, environment or config file.
 | Bind               | `--bind`, `-b`              | `SSHPROXY_BIND`               | `bind`               |
 | Dir                | `--dir`, `-d`               | `SSHPROXY_DIR`                |                      |
 | Idle Timeout       | `--idle-timeout`, `-i`      | `SSHPROXY_IDLE_TIMEOUT`       | `idle-timeout`       |
+| Login Grace Time   | `--login-grace-time`        | `SSHPROXY_LOGIN_GRACE_TIME`   | `login-grace-time`   |
 | Max Auth Tries     | `--max-auth-tries` `-m`     | `SSHPROXY_MAX_AUTH_TRIES`     | `max-auth-tries`     |
 | Metrics Bind       | `--metrics-bind`, `-M`      | `SSHPROXY_METRICS_BIND`       | `metrics-bind`       |
 | Sentry DSN         | `--sentry-dsn` `-S`         | `SSHPROXY_SENTRY_DSN`         | `sentry-dsn`         |
@@ -44,6 +45,7 @@ Usage of sshproxy:
   -b, --bind string                 Address the ssh service will bind to (default ":22")
   -d, --dir string                  Work dir, holds ssh keys and sshproxy config (default "/etc/sshproxy")
   -i, --idle-timeout string         Idle timeout, in seconds or as a duration such as 30s (0 = none) (default "0")
+      --login-grace-time string     Time a connection has to authenticate before it is closed, in seconds or as a duration such as 2m (0 = no limit) (default "0")
   -m, --max-auth-tries int          Maximum number of authentication attempts per connection (default 0; unlimited)
   -M, --metrics-bind string         Address the prometheus metrics server should bind to (default: disabled)
   -S, --sentry-dsn string           Sentry DSN for error reporting
