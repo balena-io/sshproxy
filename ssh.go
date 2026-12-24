@@ -17,6 +17,7 @@ limitations under the License.
 package main
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"io/ioutil"
@@ -26,6 +27,7 @@ import (
 	"path/filepath"
 	"strings"
 	"syscall"
+	"time"
 
 	"github.com/balena-io-modules/gexpect/pty"
 	"github.com/gliderlabs/ssh"
@@ -57,6 +59,29 @@ func exitStatus(state *os.ProcessState) int {
 		return 128 + int(status.Signal())
 	}
 	return state.ExitCode()
+}
+
+// hangupDelay is how long shells with a pty have to exit after SIGTERM before they're sent SIGHUP
+const hangupDelay = 5 * time.Second
+
+// terminateOnDisconnect sends SIGTERM to the process if the client disconnects before it has exited.
+// Interactive shells ignore that, so with `hangup` it's followed by the SIGHUP that a process gets
+// when its terminal goes away.
+func terminateOnDisconnect(ctx context.Context, process *os.Process, exited <-chan struct{}, hangup bool) {
+	select {
+	case <-exited:
+		return
+	case <-ctx.Done():
+	}
+	_ = process.Signal(syscall.SIGTERM)
+	if !hangup {
+		return
+	}
+	select {
+	case <-exited:
+	case <-time.After(hangupDelay):
+		_ = process.Signal(syscall.SIGHUP)
+	}
 }
 
 func makeHandler(
@@ -111,13 +136,7 @@ func makeHandler(
 		cmd.Env = append(cmd.Env, fmt.Sprintf("SSH_ORIGINAL_COMMAND=%s", session.RawCommand()))
 		cmd.Env = append(cmd.Env, fmt.Sprintf("SSH_CLIENT=%s", ip))
 
-		go func() {
-			<-session.Context().Done()
-			if cmd.Process != nil {
-				_ = cmd.Process.Signal(os.Signal(syscall.SIGTERM))
-			}
-		}()
-
+		hangup := false
 		if ptqReq, winCh, isPty := session.Pty(); isPty {
 			cmd.Env = append(cmd.Env, fmt.Sprintf("TERM=%s", ptqReq.Term))
 			terminal, err := pty.Start(cmd)
@@ -134,6 +153,7 @@ func makeHandler(
 			go io.Copy(terminal, session)
 			go io.Copy(session, terminal)
 			defer terminal.Close()
+			hangup = true
 		} else {
 			stdout, err := cmd.StdoutPipe()
 			if err != nil {
@@ -162,6 +182,10 @@ func makeHandler(
 			go io.Copy(session, stdout)
 			go io.Copy(session.Stderr(), stderr)
 		}
+
+		exited := make(chan struct{})
+		defer close(exited)
+		go terminateOnDisconnect(session.Context(), cmd.Process, exited, hangup)
 		cmd.Wait()
 		_ = session.Exit(exitStatus(cmd.ProcessState))
 	}
