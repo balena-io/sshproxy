@@ -21,8 +21,10 @@ import (
 	"fmt"
 	"io/ioutil"
 	"log"
+	"math"
 	"net"
 	"os"
+	"os/signal"
 	"path"
 	"runtime"
 	"strconv"
@@ -54,6 +56,8 @@ func init() {
 	pflag.CommandLine.StringP("metrics-bind", "M", "", "Address the prometheus metrics server should bind to (default: disabled)")
 	pflag.CommandLine.StringP("sentry-dsn", "S", "", "Sentry DSN for error reporting")
 	pflag.CommandLine.StringP("shell", "s", "shell.sh", "Path to shell to execute post-authentication")
+	pflag.CommandLine.StringP("shutdown-drain-delay", "", "0", "On SIGTERM, how long to keep accepting connections, in seconds or as a duration such as 10s (requires shutdown-timeout)")
+	pflag.CommandLine.StringP("shutdown-timeout", "", "0", "On SIGTERM, how long to wait for the open connections to close before closing them, in seconds or as a duration such as 45m, including the drain delay (0 = exit immediately)")
 	pflag.CommandLine.Int64P("shell-gid", "g", -1, "Group to run shell as (default: current gid)")
 	pflag.CommandLine.Int64P("shell-uid", "u", -1, "User to run shell as (default: current uid)")
 	pflag.CommandLine.BoolP("use-proxyprotocol", "p", false, "Enable Proxy Protocol support")
@@ -100,6 +104,12 @@ func init() {
 			return err
 		}
 		if err := viper.BindEnv("shell"); err != nil {
+			return err
+		}
+		if err := viper.BindEnv("shutdown-drain-delay", "SSHPROXY_SHUTDOWN_DRAIN_DELAY"); err != nil {
+			return err
+		}
+		if err := viper.BindEnv("shutdown-timeout", "SSHPROXY_SHUTDOWN_TIMEOUT"); err != nil {
 			return err
 		}
 		if err := viper.BindEnv("shell-gid", "SSHPROXY_SHELL_GID"); err != nil {
@@ -195,6 +205,20 @@ func main() {
 	if idleTimeout > 0 {
 		server.IdleTimeout = idleTimeout
 	}
+	shutdownDrainDelay, err := parseShutdownDuration(viper.GetString("shutdown-drain-delay"))
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Error: invalid shutdown-drain-delay: %s\n", err)
+		os.Exit(2)
+	}
+	shutdownTimeout, err := parseShutdownDuration(viper.GetString("shutdown-timeout"))
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Error: invalid shutdown-timeout: %s\n", err)
+		os.Exit(2)
+	}
+	if shutdownDrainDelay > 0 && shutdownTimeout <= shutdownDrainDelay {
+		fmt.Fprintln(os.Stderr, "Error: shutdown-timeout must be greater than shutdown-drain-delay.")
+		os.Exit(2)
+	}
 	for _, keyType := range []string{"ed25519", "rsa", "ecdsa"} {
 		if err := addHostKey(&server, viper.GetString("dir"), keyType); err != nil {
 			fmt.Fprintf(os.Stderr, "%s", err)
@@ -247,18 +271,30 @@ func main() {
 	if verbosity >= 1 {
 		log.Printf("starting ssh server on %s", viper.GetString("bind"))
 	}
-	if err := server.Serve(listener); err != nil {
+	// Without a shutdown timeout, SIGTERM keeps its default action of exiting immediately
+	var signals chan os.Signal
+	if shutdownTimeout > 0 {
+		signals = make(chan os.Signal, 1)
+		signal.Notify(signals, syscall.SIGTERM)
+	}
+	if err := serve(&server, listener, signals, shutdownDrainDelay, shutdownTimeout); err != nil {
 		fmt.Fprintf(os.Stderr, "%s", err)
 		os.Exit(1)
 	}
 }
+
+// maxSeconds is the largest number of seconds a time.Duration can hold
+const maxSeconds = int64(math.MaxInt64 / time.Second)
 
 // parseIdleTimeout accepts a number of seconds, or a duration such as `30s` or `5m`
 func parseIdleTimeout(value string) (time.Duration, error) {
 	if value == "" {
 		return 0, nil
 	}
-	if seconds, err := strconv.Atoi(value); err == nil {
+	if seconds, err := strconv.ParseInt(value, 10, 64); err == nil {
+		if seconds > maxSeconds || seconds < -maxSeconds {
+			return 0, fmt.Errorf("out of range (at most %d seconds), got %s", maxSeconds, value)
+		}
 		return time.Duration(seconds) * time.Second, nil
 	}
 	return time.ParseDuration(value)
