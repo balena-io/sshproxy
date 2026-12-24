@@ -47,6 +47,18 @@ func addHostKey(s *ssh.Server, dir string, keyType string) error {
 	return nil
 }
 
+// exitStatus is the status a shell would report for a finished process
+func exitStatus(state *os.ProcessState) int {
+	if state == nil {
+		// Waiting for it failed
+		return 1
+	}
+	if status, ok := state.Sys().(syscall.WaitStatus); ok && status.Signaled() {
+		return 128 + int(status.Signal())
+	}
+	return state.ExitCode()
+}
+
 func makeHandler(
 	shell string,
 	creds *syscall.Credential,
@@ -67,6 +79,11 @@ func makeHandler(
 		cmd := exec.Command(shell)
 		if creds != nil {
 			cmd.SysProcAttr = &syscall.SysProcAttr{Credential: creds}
+		}
+
+		startFailed := func(err error) {
+			log.Printf("Failed to start the shell for %s@%s: %s", session.User(), session.RemoteAddr(), err)
+			_ = session.Exit(1)
 		}
 
 		activeSessions.Inc()
@@ -105,6 +122,7 @@ func makeHandler(
 			cmd.Env = append(cmd.Env, fmt.Sprintf("TERM=%s", ptqReq.Term))
 			terminal, err := pty.Start(cmd)
 			if err != nil {
+				startFailed(err)
 				return
 			}
 			go func() {
@@ -119,20 +137,24 @@ func makeHandler(
 		} else {
 			stdout, err := cmd.StdoutPipe()
 			if err != nil {
+				startFailed(err)
 				return
 			}
 
 			stderr, err := cmd.StderrPipe()
 			if err != nil {
+				startFailed(err)
 				return
 			}
 
 			stdin, err := cmd.StdinPipe()
 			if err != nil {
+				startFailed(err)
 				return
 			}
 
 			if err := cmd.Start(); err != nil {
+				startFailed(err)
 				return
 			}
 
@@ -141,5 +163,6 @@ func makeHandler(
 			go io.Copy(session.Stderr(), stderr)
 		}
 		cmd.Wait()
+		_ = session.Exit(exitStatus(cmd.ProcessState))
 	}
 }
