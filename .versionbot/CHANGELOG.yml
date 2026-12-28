@@ -1,4 +1,19 @@
 - commits:
+    - subject: Escape the username in the public key query
+      hash: 21a19c49a1e92f3ebaa78d8919ad47d2c96de59e
+      body: |
+        Usernames containing quotes or url syntax changed the `$filter` rather
+        than being matched literally. Double the quotes and url-encode the
+        username, so that such a username just doesn't match any user.
+      footer:
+        Change-type: patch
+        change-type: patch
+      author: Pagan Gazzard
+      nested: []
+  version: 7.0.89
+  title: ""
+  date: 2026-12-28T14:49:48.500Z
+- commits:
     - subject: Use a separate server config for each connection
       hash: d18834fb0261c0be27a68bd2c99b7609a2f50a08
       body: |
