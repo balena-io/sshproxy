@@ -1,4 +1,20 @@
 - commits:
+    - subject: Use a separate server config for each connection
+      hash: d18834fb0261c0be27a68bd2c99b7609a2f50a08
+      body: |
+        The ssh server sets each connection's authentication callbacks on the
+        config returned by `ServerConfigCallback`, so returning the same config
+        every time let connections that were accepted together use each other's
+        callbacks.
+      footer:
+        Change-type: patch
+        change-type: patch
+      author: Pagan Gazzard
+      nested: []
+  version: 7.0.88
+  title: ""
+  date: 2026-12-28T14:40:19.941Z
+- commits:
     - subject: Use the authenticated user for the shell's `SSH_USER`
       hash: ad41bcafe9cc288ab4ba4545ae1394e6a6ba3531
       body: >
