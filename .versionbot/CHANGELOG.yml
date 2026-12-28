@@ -1,4 +1,26 @@
 - commits:
+    - subject: Use the authenticated user for the shell's `SSH_USER`
+      hash: ad41bcafe9cc288ab4ba4545ae1394e6a6ba3531
+      body: >
+        `session.User()` returns the user from the client's last authentication
+
+        request, which isn't necessarily the one its key was checked against.
+        Use
+
+        the user recorded when the key was checked instead, and refuse sessions
+
+        where the two differ. ssh clients don't change user partway through a
+
+        connection, so this doesn't affect legitimate logins.
+      footer:
+        Change-type: patch
+        change-type: patch
+      author: Pagan Gazzard
+      nested: []
+  version: 7.0.87
+  title: ""
+  date: 2026-12-28T14:33:37.233Z
+- commits:
     - subject: Update golang:1.27.5-bookworm Docker digest to d545147
       hash: 2aa29075af977f217b559691a4ae4311fbfc684f
       body: |
