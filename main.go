@@ -180,12 +180,9 @@ func main() {
 
 	verbosity := viper.GetInt("verbosity")
 	auth := newAuthHandler(apiURL, viper.GetString("apikey"), verbosity)
-	sshConfig := &gossh.ServerConfig{
-		MaxAuthTries: viper.GetInt("max-auth-tries"),
-	}
 	server := ssh.Server{
 		PublicKeyHandler:     auth.publicKeyHandler,
-		ServerConfigCallback: func(session ssh.Context) *gossh.ServerConfig { return sshConfig },
+		ServerConfigCallback: newServerConfigCallback(viper.GetInt("max-auth-tries")),
 	}
 	idleTimeout, err := parseIdleTimeout(viper.GetString("idle-timeout"))
 	if err != nil {
@@ -250,6 +247,14 @@ func main() {
 	if err := server.Serve(listener); err != nil {
 		fmt.Fprintf(os.Stderr, "%s", err)
 		os.Exit(1)
+	}
+}
+
+// newServerConfigCallback returns a new config for every connection. They can't share one, because
+// the server sets authentication callbacks on it that belong to the connection it's for.
+func newServerConfigCallback(maxAuthTries int) ssh.ServerConfigCallback {
+	return func(ssh.Context) *gossh.ServerConfig {
+		return &gossh.ServerConfig{MaxAuthTries: maxAuthTries}
 	}
 }
 
