@@ -1,4 +1,18 @@
 - commits:
+    - subject: "Tests: Add end-to-end session tests"
+      hash: ab00bbe10622999ac1d6116efcc3e1159e595c3b
+      body: |
+        These run a script as the shell behind an ssh server, with and without a
+        pty, and connect to it with an ssh client.
+      footer:
+        Change-type: patch
+        change-type: patch
+      author: Pagan Gazzard
+      nested: []
+  version: 7.0.90
+  title: ""
+  date: 2026-12-28T15:50:26.696Z
+- commits:
     - subject: Escape the username in the public key query
       hash: 21a19c49a1e92f3ebaa78d8919ad47d2c96de59e
       body: |
