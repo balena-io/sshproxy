@@ -54,7 +54,15 @@ func makeHandler(
 	verbosity int,
 ) ssh.Handler {
 	return func(session ssh.Session) {
-		log.Printf("Handling command '%s' from %s@%s", session.RawCommand(), session.User(), session.RemoteAddr())
+		// The context has the user whose keys were checked. `session.User()` is the user from the
+		// client's last authentication request, which can differ, so it must not be trusted.
+		user := session.Context().User()
+		if session.User() != user {
+			log.Printf("Rejecting session from %s, authenticated as %q but requested %q", session.RemoteAddr(), user, session.User())
+			_ = session.Exit(1)
+			return
+		}
+		log.Printf("Handling command '%s' from %s@%s", session.RawCommand(), user, session.RemoteAddr())
 
 		cmd := exec.Command(shell)
 		if creds != nil {
@@ -66,7 +74,7 @@ func makeHandler(
 		remoteAddrParts := strings.Split(session.RemoteAddr().String(), ":")
 		ip := strings.Join(remoteAddrParts[0:len(remoteAddrParts)-1], ":")
 		totalSessions.With(prometheus.Labels{
-			"user": session.User(),
+			"user": user,
 			"ip":   ip,
 		}).Inc()
 
@@ -82,7 +90,7 @@ func makeHandler(
 				}
 			}
 		}
-		cmd.Env = append(cmd.Env, fmt.Sprintf("SSH_USER=%s", session.User()))
+		cmd.Env = append(cmd.Env, fmt.Sprintf("SSH_USER=%s", user))
 		cmd.Env = append(cmd.Env, fmt.Sprintf("SSH_ORIGINAL_COMMAND=%s", session.RawCommand()))
 		cmd.Env = append(cmd.Env, fmt.Sprintf("SSH_CLIENT=%s", ip))
 
