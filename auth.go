@@ -22,6 +22,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"net/url"
 	"strings"
 	"text/template"
 
@@ -47,19 +48,25 @@ func newAuthHandler(baseURL, apiKey string, verbosity int) authHandler {
 	}
 }
 
+// escapeODataString escapes a value for use between quotes in the query string of an OData url
+func escapeODataString(value string) string {
+	return strings.ReplaceAll(url.QueryEscape(strings.ReplaceAll(value, "'", "''")), "+", "%20")
+}
+
 func (a *authHandler) getUserKeys(username string) ([]gossh.PublicKey, error) {
-	url := fmt.Sprintf("%s/%s", a.baseURL, "v7")
-	client := pinejs.NewClientWithToken(url, a.apiKey)
+	endpoint := fmt.Sprintf("%s/%s", a.baseURL, "v7")
+	client := pinejs.NewClientWithToken(endpoint, a.apiKey)
 
 	users := make([]map[string]interface{}, 1)
 	users[0] = make(map[string]interface{})
 	users[0]["pinejs"] = "user__has__public_key"
 
 	filter := pinejs.QueryOption{
-		Type: pinejs.Filter,
-		Content: []string{fmt.Sprintf("user/any(u:tolower(u/username) eq '%s')",
-			strings.ToLower(username))},
-		Raw: true}
+		Type:    pinejs.Filter,
+		Content: []string{fmt.Sprintf("user/any(u:tolower(u/username) eq '%s')", escapeODataString(strings.ToLower(username)))},
+		// The API doesn't accept a filter with its syntax url-encoded, so only the username is
+		Raw: true,
+	}
 	fields := pinejs.QueryOption{
 		Type:    pinejs.Select,
 		Content: []string{"user", "public_key"},
