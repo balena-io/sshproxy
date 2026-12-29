@@ -1,4 +1,27 @@
 - commits:
+    - subject: Send the shell's exit status to the client
+      hash: 782baa3e1acb3554e5146a2b1638fffd7ace3346
+      body: >
+        Clients always got exit status 0, even if the shell failed or couldn't
+        be
+
+        started. This has been the case since the switch to `gliderlabs/ssh` in
+
+        6f460ea, which sends 0 when the handler doesn't send a status itself.
+
+
+        A shell killed by a signal is reported as 128 plus the signal, and one
+
+        that couldn't be started as 1, which is now also logged.
+      footer:
+        Change-type: patch
+        change-type: patch
+      author: Pagan Gazzard
+      nested: []
+  version: 7.0.91
+  title: ""
+  date: 2026-12-29T01:06:05.864Z
+- commits:
     - subject: "Tests: Add end-to-end session tests"
       hash: ab00bbe10622999ac1d6116efcc3e1159e595c3b
       body: |
