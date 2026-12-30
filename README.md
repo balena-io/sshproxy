@@ -12,7 +12,7 @@ work dir. The following config file formats are supported:
 * [HCL](https://github.com/hashicorp/hcl) (`sshproxy.hcl`)
 * [Java .properties](https://en.wikipedia.org/wiki/.properties) (`sshproxy.properties`)
 
-There are a total of 15 configuration options and with the exception of `dir`
+There are a total of 18 configuration options and with the exception of `dir`
 they can all be set via commandline, environment or config file.
 
 | Name               | Commandline                 | Environment                   | Config               |
@@ -31,29 +31,53 @@ they can all be set via commandline, environment or config file.
 | Shell              | `--shell`, `-s`             | `SSHPROXY_SHELL`              | `shell`              |
 | Shell GID          | `--shell-gid`, `-g`         | `SSHPROXY_SHELL_GID`          | `shell-gid`          |
 | Shell UID          | `--shell-uid`, `-u`         | `SSHPROXY_SHELL_UID`          | `shell-uid`          |
+| Shutdown Drain Delay | `--shutdown-drain-delay`  | `SSHPROXY_SHUTDOWN_DRAIN_DELAY` | `shutdown-drain-delay` |
+| Shutdown Timeout   | `--shutdown-timeout`        | `SSHPROXY_SHUTDOWN_TIMEOUT`   | `shutdown-timeout`   |
 | Use Proxy Protocol | `--use-proxyprotocol`, `-p` | `SSHPROXY_USE_PROXYPROTOCOL`  | `use-proxyprotocol`  |
 | Verbosity          | `--verbosity`, `-v`         | `SSHPROXY_VERBOSITY`          | `verbosity`	 	  |
 
 ```
 Usage of sshproxy:
-  -E, --allow-env string            List of environment variables to pass from client to shell (default: None)
-  -H, --apihost string              Balena API Host (default "api.balena-cloud.com")
-  -K, --apikey string               Balena API Key (required)
-  -P, --apiport string              Balena API Port (default "443")
-  -B, --auth-failed-banner string   Path to template displayed after failed authentication
-  -b, --bind string                 Address the ssh service will bind to (default ":22")
-  -d, --dir string                  Work dir, holds ssh keys and sshproxy config (default "/etc/sshproxy")
-  -i, --idle-timeout string         Idle timeout, in seconds or as a duration such as 30s (0 = none) (default "0")
-  -m, --max-auth-tries int          Maximum number of authentication attempts per connection (default 0; unlimited)
-  -M, --metrics-bind string         Address the prometheus metrics server should bind to (default: disabled)
-  -S, --sentry-dsn string           Sentry DSN for error reporting
-  -s, --shell string                Path to shell to execute post-authentication (default "shell.sh")
-  -g, --shell-gid int               Group to run shell as (default: current gid) (default -1)
-  -u, --shell-uid int               User to run shell as (default: current uid) (default -1)
-  -p, --use-proxyprotocol           Enable Proxy Protocol support
-  -v, --verbosity int               Set verbosity level (0 = quiet, 1 = normal, 2 = verbose, 3 = debug, default: 1) (default 1)
-      --version                     Display version and exit
+  -E, --allow-env string                 List of environment variables to pass from client to shell (default: None)
+  -H, --apihost string                   Balena API Host (default "api.balena-cloud.com")
+  -K, --apikey string                    Balena API Key (required)
+  -P, --apiport string                   Balena API Port (default "443")
+  -B, --auth-failed-banner string        Path to template displayed after failed authentication
+  -b, --bind string                      Address the ssh service will bind to (default ":22")
+  -d, --dir string                       Work dir, holds ssh keys and sshproxy config (default "/etc/sshproxy")
+  -i, --idle-timeout string              Idle timeout, in seconds or as a duration such as 30s (0 = none) (default "0")
+  -m, --max-auth-tries int               Maximum number of authentication attempts per connection (default 0; unlimited)
+  -M, --metrics-bind string              Address the prometheus metrics server should bind to (default: disabled)
+  -S, --sentry-dsn string                Sentry DSN for error reporting
+  -s, --shell string                     Path to shell to execute post-authentication (default "shell.sh")
+  -g, --shell-gid int                    Group to run shell as (default: current gid) (default -1)
+  -u, --shell-uid int                    User to run shell as (default: current uid) (default -1)
+      --shutdown-drain-delay string      On SIGTERM, how long to keep accepting connections, in seconds or as a duration such as 10s (requires shutdown-timeout) (default "0")
+      --shutdown-timeout string          On SIGTERM, how long to wait for the open connections to close before closing them, in seconds or as a duration such as 45m, including the drain delay (0 = exit immediately) (default "0")
+  -p, --use-proxyprotocol[=true|false]   Enable Proxy Protocol support
+  -v, --verbosity int                    Set verbosity level (0 = quiet, 1 = normal, 2 = verbose, 3 = debug, default: 1) (default 1)
+      --version[=true|false]             Display version and exit
 ```
+
+## Graceful Shutdown
+
+By default, sshproxy exits as soon as it receives SIGTERM, closing every open connection. With
+`shutdown-timeout` set, it instead:
+
+1. keeps accepting connections for `shutdown-drain-delay`, while load balancers (e.g. Kubernetes
+   Service endpoints) stop sending it new ones,
+2. stops accepting connections and waits for the open ones to close, including connections that
+   are still authenticating, then for any shell that outlived its connection to exit, and
+3. closes whatever is still open once `shutdown-timeout` has passed since the SIGTERM, then exits.
+
+`shutdown-timeout` must be greater than `shutdown-drain-delay`, and should be a few seconds shorter
+than the time the process is given before it's killed (e.g. the pod's
+`terminationGracePeriodSeconds`).
+
+Set `idle-timeout` as well: without it, nothing closes a connection whose client stops sending
+partway through the ssh handshake, and the shutdown waits for it until `shutdown-timeout`. Even
+with it, an authenticated connection that's kept alive without a session (e.g. an OpenSSH
+`ControlMaster` connection with `ServerAliveInterval`) holds the shutdown until `shutdown-timeout`.
 
 ## Auth Failed Banner/Template
 
