@@ -50,6 +50,7 @@ func init() {
 	pflag.CommandLine.StringP("bind", "b", ":22", "Address the ssh service will bind to")
 	pflag.CommandLine.StringP("dir", "d", "/etc/sshproxy", "Work dir, holds ssh keys and sshproxy config")
 	pflag.CommandLine.StringP("idle-timeout", "i", "0", "Idle timeout, in seconds or as a duration such as 30s (0 = none)")
+	pflag.CommandLine.StringP("login-grace-time", "", "0", "Time a connection has to authenticate before it is closed, in seconds or as a duration such as 2m (0 = no limit)")
 	pflag.CommandLine.IntP("max-auth-tries", "m", 0, "Maximum number of authentication attempts per connection (default 0; unlimited)")
 	pflag.CommandLine.StringP("metrics-bind", "M", "", "Address the prometheus metrics server should bind to (default: disabled)")
 	pflag.CommandLine.StringP("sentry-dsn", "S", "", "Sentry DSN for error reporting")
@@ -88,6 +89,9 @@ func init() {
 			return err
 		}
 		if err := viper.BindEnv("idle-timeout", "SSHPROXY_IDLE_TIMEOUT"); err != nil {
+			return err
+		}
+		if err := viper.BindEnv("login-grace-time", "SSHPROXY_LOGIN_GRACE_TIME"); err != nil {
 			return err
 		}
 		if err := viper.BindEnv("max-auth-tries", "SSHPROXY_MAX_AUTH_TRIES"); err != nil {
@@ -192,6 +196,14 @@ func main() {
 	if idleTimeout > 0 {
 		server.IdleTimeout = idleTimeout
 	}
+	loginGraceTime, err := parseIdleTimeout(viper.GetString("login-grace-time"))
+	if err == nil && loginGraceTime < 0 {
+		err = fmt.Errorf("must not be negative, got %s", loginGraceTime)
+	}
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Error: invalid login-grace-time: %s\n", err)
+		os.Exit(2)
+	}
 	for _, keyType := range []string{"ed25519", "rsa", "ecdsa"} {
 		if err := addHostKey(&server, viper.GetString("dir"), keyType); err != nil {
 			fmt.Fprintf(os.Stderr, "%s", err)
@@ -209,6 +221,9 @@ func main() {
 	}
 
 	server.ConnCallback = func(ctx ssh.Context, conn net.Conn) net.Conn {
+		if loginGraceTime > 0 {
+			limitLoginTime(ctx, conn, loginGraceTime)
+		}
 		if verbosity >= 2 {
 			log.Printf("inbound connection from %s", conn.RemoteAddr())
 		}
