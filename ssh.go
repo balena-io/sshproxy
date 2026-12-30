@@ -178,7 +178,11 @@ func makeHandler(
 				return
 			}
 
-			go io.Copy(stdin, session)
+			go func() {
+				io.Copy(stdin, session)
+				// The client won't send any more input, so let the shell see the end of it
+				_ = stdin.Close()
+			}()
 			go io.Copy(session, stdout)
 			go io.Copy(session.Stderr(), stderr)
 		}
