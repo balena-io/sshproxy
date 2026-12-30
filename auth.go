@@ -22,14 +22,19 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"net/http"
 	"net/url"
 	"strings"
 	"text/template"
+	"time"
 
 	pinejs "github.com/balena-io/pinejs-client-go"
 	"github.com/gliderlabs/ssh"
 	gossh "golang.org/x/crypto/ssh"
 )
+
+// apiTimeout limits how long an API request can take, including reading the response
+const apiTimeout = 60 * time.Second
 
 type authHandler struct {
 	baseURL, apiKey  string
@@ -39,6 +44,8 @@ type authHandler struct {
 }
 
 func newAuthHandler(baseURL, apiKey string, verbosity int) authHandler {
+	// The pinejs client always uses the default http client, which has no timeout by default
+	http.DefaultClient.Timeout = apiTimeout
 	return authHandler{
 		baseURL:          baseURL,
 		apiKey:           apiKey,
