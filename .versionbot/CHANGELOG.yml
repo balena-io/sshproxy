@@ -1,4 +1,23 @@
 - commits:
+    - subject: Hang up shells with a pty when the client disconnects
+      hash: 0a447ffa0ca2367114b2151643b5d2c0e1eb1341
+      body: |
+        They were only sent SIGTERM, which interactive shells ignore, so those
+        kept running after the client had gone. Follow it with a SIGHUP after 5
+        seconds, as if the terminal had been closed.
+
+        Also only start waiting for the disconnect once the shell has started. A
+        client that disconnected before then left the shell without any signal,
+        and reading `cmd.Process` raced with starting it.
+      footer:
+        Change-type: patch
+        change-type: patch
+      author: Pagan Gazzard
+      nested: []
+  version: 7.0.92
+  title: ""
+  date: 2026-12-30T15:22:13.824Z
+- commits:
     - subject: Send the shell's exit status to the client
       hash: 782baa3e1acb3554e5146a2b1638fffd7ace3346
       body: >
